@@ -18,7 +18,7 @@ export default async function () {
     await p.locator('.mano .en-mano > .carta').nth(1).click(); await p.click('text=Carta en blanco'); await p.fill('.en-blanco textarea', 'una niña'); await p.click('text=Usar'); await p.waitForSelector('.avisos >> text=Sin niños'); await p.fill('.en-blanco textarea', 'un chiste recién escrito'); await p.click('text=Usar'); comprobar(true, 'la carta en blanco pasa por el filtro');
     const f = p.locator('.bandeja li'); const [x, y] = [await f.nth(0).boundingBox(), await f.nth(1).boundingBox()]; await p.mouse.move(x.x + 40, x.y + 15); await p.mouse.down(); await p.mouse.move(y.x + y.width / 2, y.y + 15, { steps: 12 }); await p.mouse.up();
     comprobar((await f.nth(0).textContent()).includes('recién escrito'), 'arrastrar cambia el orden'); await p.screenshot({ path: `${CAPTURAS}blanca.png` });
-    await p.click('#confirmar'); await hasta(p, () => pesame.vista.jugadores.find((k) => k.id === pesame.privada.yo).listo); comprobar(await p.evaluate(() => pesame.privada.blancas) === 0, 'se juega y se gasta la carta en blanco');
+    await p.click('#confirmar'); await hasta(p, () => pesame.vista.fase !== 'jugar' || pesame.vista.jugadores.find((k) => k.id === pesame.privada.yo).listo); await hasta(p, () => pesame.privada.blancas === 0); comprobar(await p.evaluate(() => pesame.privada.blancas) === 0, 'se juega y se gasta la carta en blanco');
     comprobar(m.errores.length === 0, `sin errores en consola ${m.errores.join(' | ')}`);
   } finally { await m.cerrar(); }
 }
