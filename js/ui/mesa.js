@@ -42,13 +42,11 @@ function Bandeja({ elegidas, poner, pide }) {
     onPointerDown=${(e) => bajar(e, i)} onPointerMove=${mover} onPointerUp=${soltar} onPointerCancel=${() => { arr.current = null; ponerMov(null); }} onKeyDown=${(e) => tecla(e, i)}><b>${(i % pide) + 1}</b>${mayuscula(c.t)}</li>`)}</ol>`;
 }
 
-/** `soloTirar`: la mano del zar, que esta ronda solo puede descartar. */
-function Mano({ s, enviar, avisar, vetar, soloTirar }) {
+function Mano({ s, enviar, avisar, vetar }) {
   const { vista: v, privada: p } = s; const c = v.config; const pide = v.negra.pide; const yo = v.jugadores.find((j) => j.id === p.yo);
   const [elegidas, poner] = useState([]); const [apuesta, ponerApuesta] = useState(false); const [escribe, ponerEscribe] = useState(null); const [enviado, ponerEnviado] = useState(false);
-  const [pregunta, ponerPregunta] = useState(false); const [tirar, ponerTirar] = useState(soloTirar ? [] : null); // cartas marcadas para descartar
   const ref = useRef(); const clave = `${v.ronda}-${v.negra.id}`;
-  useEffect(() => { poner([]); ponerApuesta(false); ponerEscribe(null); ponerEnviado(false); ponerTirar(soloTirar ? [] : null); ponerPregunta(false); }, [clave]);
+  useEffect(() => { poner([]); ponerApuesta(false); ponerEscribe(null); ponerEnviado(false); }, [clave]);
   useLayoutEffect(() => {
     sonar('repartir'); if (movimientoReducido()) return;
     [...ref.current.querySelectorAll('.en-mano')].forEach((n, i) => n.animate([{ transform: 'translateY(60vh) rotate(14deg)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: i * 45, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' }));
@@ -56,13 +54,8 @@ function Mano({ s, enviar, avisar, vetar, soloTirar }) {
   // Una carta que ya no está en la mano (veto, mano nueva) deja de estar elegida
   useEffect(() => { poner((l) => (l.every((x) => !x.id || p.mano.some((m) => m.id === x.id)) ? l : l.filter((x) => !x.id || p.mano.some((m) => m.id === x.id)))); }, [p.mano]);
   const tope = pide * (apuesta ? 2 : 1); const listo = elegidas.length === tope && !enviado;
-  const tocar = (m) => { sonar('toque'); if (tirar) return ponerTirar((l) => (l.includes(m.id) ? l.filter((x) => x !== m.id) : l.length < p.descarte ? [...l, m.id] : l)); poner((l) => (l.some((x) => x.id === m.id) ? l.filter((x) => x.id !== m.id) : l.length < tope ? [...l, m] : [...l.slice(0, -1), m])); };
-  // Descartar no tiene vuelta atrás: primero se pregunta
-  const fueras = p.mano.filter((m) => tirar?.includes(m.id));
-  const descartar = () => { if (fueras.length) ponerPregunta(true); };
-  const descartarYa = () => { ponerPregunta(false); if (!fueras.length) return; sonar('repartir'); enviar('descartar', { cartas: fueras.map((m) => m.id) }); ponerTirar(null); };
+  const tocar = (m) => { sonar('toque'); poner((l) => (l.some((x) => x.id === m.id) ? l.filter((x) => x.id !== m.id) : l.length < tope ? [...l, m] : [...l.slice(0, -1), m])); };
   const confirmar = () => {
-    if (tirar) return descartar();
     if (!listo) return; const r = elegidas.map((x) => x.id || { blanca: x.t }); sonar('jugar'); ponerEnviado(true); setTimeout(() => ponerEnviado(false), 2500);
     enviar('jugar', { respuestas: apuesta ? [r.slice(0, pide), r.slice(pide)] : [r] });
   };
@@ -77,29 +70,52 @@ function Mano({ s, enviar, avisar, vetar, soloTirar }) {
   const escritas = elegidas.filter((x) => !x.id).length;
   const ponerBlanca = (e) => { e.preventDefault(); const f = filtrar(escribe); if (!f.ok) return avisar(f.motivo); poner((l) => [...(l.length < tope ? l : l.slice(0, -1)), { k: `w${Date.now()}`, t: f.texto }]); ponerEscribe(null); };
   return html`<section class="zona-mano" ref=${ref}>
-    <div class="barra-jugar">${tirar ? html`<p class="nota-tirar">Marca hasta ${p.descarte} cartas y te damos otras. Es gratis.</p>
-      <div class="fila">${!soloTirar && html`<button class="boton chico" onClick=${() => ponerTirar(null)}>Cancelar</button>`}<button id="descartar" class="boton principal" disabled=${!fueras.length} onClick=${descartar}>${fueras.length ? `Tirar ${fueras.length} ${fueras.length === 1 ? 'carta' : 'cartas'}` : 'Marca las que sobran'}</button></div>`
-    : html`<${Bandeja} elegidas=${elegidas} poner=${poner} pide=${pide} />
+    <div class="barra-jugar"><${Bandeja} elegidas=${elegidas} poner=${poner} pide=${pide} />
       <div class="fila">
-        ${p.descarte > 0 && html`<button id="abrir-descarte" class="boton chico toca" onClick=${() => ponerTirar([])}>Descartar gratis</button>`}
         ${c.apuesta && yo.puntos > 0 && html`<button class="boton chico" aria-pressed=${apuesta ? 'true' : 'false'} onClick=${() => { ponerApuesta(!apuesta); poner(elegidas.slice(0, pide)); }}>Doble o nada (1 punto)</button>`}
         ${c.reinicio && yo.puntos > 0 && html`<${Seguro} class="boton chico" seguro="¿Gastar 1 punto?" hacer=${() => { enviar('reiniciarMano'); }}>Mano nueva (1 punto)<//>`}
-        <button id="confirmar" class="boton principal" disabled=${!listo} onClick=${confirmar}>${listo ? (tope > 1 ? 'Jugar estas cartas' : 'Jugar esta carta') : enviado ? 'Enviando…' : `Elige ${tope - elegidas.length} ${tope - elegidas.length === 1 ? 'carta' : 'cartas'}`}</button></div>`}</div>
-    <ol class="mano">${p.mano.map((m, i) => { const o = tirar ? -1 : elegidas.findIndex((x) => x.id === m.id); const fuera = tirar?.includes(m.id); return html`<li key=${m.id} class=${clases('en-mano', o >= 0 && 'cogida', fuera && 'fuera')}>
-      <button type="button" class="carta blanca" aria-pressed=${o >= 0 || fuera ? 'true' : 'false'} onClick=${() => tocar(m)}><${TextoBlanca} t=${m.t} /><${Flor} de=${m.t} /><kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd>${o >= 0 && tope > 1 && html`<b class=${clases('orden', o >= pide && 'segunda')}>${(o % pide) + 1}</b>`}</button>
+        <button id="confirmar" class="boton principal" disabled=${!listo} onClick=${confirmar}>${listo ? (tope > 1 ? 'Jugar estas cartas' : 'Jugar esta carta') : enviado ? 'Enviando…' : `Elige ${tope - elegidas.length} ${tope - elegidas.length === 1 ? 'carta' : 'cartas'}`}</button></div></div>
+    <ol class="mano">${p.mano.map((m, i) => { const o = elegidas.findIndex((x) => x.id === m.id); return html`<li key=${m.id} class=${clases('en-mano', o >= 0 && 'cogida')}>
+      <button type="button" class="carta blanca" aria-pressed=${o >= 0 ? 'true' : 'false'} onClick=${() => tocar(m)}><${TextoBlanca} t=${m.t} /><${Flor} de=${m.t} /><kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd>${o >= 0 && tope > 1 && html`<b class=${clases('orden', o >= pide && 'segunda')}>${(o % pide) + 1}</b>`}</button>
       <${Seguro} class="veto" aria-label="Vetar carta" title="Que no vuelva a salir" seguro="¿Vetar?" hacer=${() => vetar(m)}>⊘<//></li>`; })}
-      ${!tirar && p.blancas - escritas > 0 && html`<li key="nueva" class="en-mano">${escribe == null
+      ${p.blancas - escritas > 0 && html`<li key="nueva" class="en-mano">${escribe == null
         ? html`<button type="button" class="carta blanca en-blanco" onClick=${() => ponerEscribe('')}><p class="texto">Carta en blanco</p><small>Escribe la tuya. Te quedan ${p.blancas - escritas}.</small></button>`
         : html`<form class="carta blanca en-blanco" onSubmit=${ponerBlanca}><textarea autofocus ref=${(n) => n && !n.dataset.f && (n.dataset.f = 1, n.focus())} maxlength=${MAX_BLANCA} value=${escribe} placeholder="un muerto muy pesado" onInput=${(e) => ponerEscribe(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter') ponerBlanca(e); if (e.key === 'Escape') ponerEscribe(null); }}></textarea><small>${escribe.length}/${MAX_BLANCA}</small><button class="boton chico">Usar</button></form>`}</li>`}
     </ol>
-    ${pregunta && html`<${Modal} titulo=${fueras.length === 1 ? '¿Tirar esta carta?' : `¿Tirar estas ${fueras.length} cartas?`} cerrar=${() => ponerPregunta(false)}>
-      <ul class="lista-tirar">${fueras.map((m) => html`<li key=${m.id}><${TextoBlanca} t=${m.t} /></li>`)}</ul>
-      <p>No las recuperas y solo puedes descartar una vez en esta ronda.</p>
-      <div class="fila"><button id="no-tirar" class="boton" onClick=${() => ponerPregunta(false)}>Me las quedo</button><button id="si-tirar" class="boton principal" onClick=${descartarYa}>Sí, tirar</button></div><//>`}
     <${Previa} elegidas=${elegidas} pide=${pide} negra=${v.negra} /></section>`;
 }
 // La vista previa viaja hasta la carta negra con un evento: así la mano no redibuja la mesa entera.
 function Previa({ elegidas, pide }) { useEffect(() => { dispatchEvent(new CustomEvent('pm-previa', { detail: elegidas.slice(0, pide).map((x) => x.t) })); }, [elegidas]); useEffect(() => () => dispatchEvent(new CustomEvent('pm-previa', { detail: [] })), []); return null; }
+
+/** Ronda de descarte: la mano en el centro y sin carta negra a la vista. */
+function Descarte({ s, enviar, hecho }) {
+  const { privada: p } = s; const ref = useRef(); const antes = useRef(null);
+  const [marcadas, ponerMarcadas] = useState([]); const [pregunta, ponerPregunta] = useState(false); const [enviado, ponerEnviado] = useState(false);
+  const fueras = p.mano.filter((m) => marcadas.includes(m.id)); const quieto = hecho || enviado; const n = fueras.length;
+  useLayoutEffect(() => {
+    if (movimientoReducido()) return;
+    [...ref.current.querySelectorAll('.en-mano')].forEach((x, i) => x.animate([{ transform: 'translateY(40vh) scale(.7)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 420, delay: i * 45, easing: 'cubic-bezier(.2,.9,.3,1.1)', fill: 'backwards' }));
+  }, []);
+  const tocar = (m) => { if (quieto) return; sonar('toque'); ponerMarcadas((l) => (l.includes(m.id) ? l.filter((x) => x !== m.id) : n < p.descarte ? [...l, m.id] : l)); };
+  const acabar = (cartas) => { ponerPregunta(false); if (quieto) return; antes.current = p.mano.map((m) => m.id); sonar(cartas.length ? 'repartir' : 'toque'); ponerEnviado(true); setTimeout(() => ponerEnviado(false), 2500); ponerMarcadas([]); enviar('descartar', { cartas }); };
+  useLayoutEffect(() => {
+    const f = (e) => {
+      if (quieto || e.target.closest?.('input,textarea,dialog') || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^\d$/.test(e.key)) { const m = p.mano[(+e.key + 9) % 10]; if (m) tocar(m); } else if (e.key === 'Enter' && n && !e.target.closest?.('button')) { e.preventDefault(); ponerPregunta(true); }
+    };
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f);
+  });
+  return html`<section class="zona-mano zona-descarte" ref=${ref}>
+    <ol class="mano">${p.mano.map((m, i) => { const fuera = marcadas.includes(m.id); const nueva = hecho && antes.current && !antes.current.includes(m.id); return html`<li key=${m.id} class=${clases('en-mano', fuera && 'fuera', nueva && 'nueva')}>
+      <button type="button" class="carta blanca" disabled=${quieto} aria-pressed=${fuera ? 'true' : 'false'} onClick=${() => tocar(m)}><${TextoBlanca} t=${m.t} /><${Flor} de=${m.t} />${!quieto && html`<kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd>`}${nueva && html`<b class="sello">Nueva</b>`}</button></li>`; })}</ol>
+    ${!hecho && html`<div class="barra-jugar"><div class="fila"><button id="conservar" class="boton" disabled=${quieto} onClick=${() => acabar([])}>Me las quedo todas</button>
+      <button id="descartar" class="boton principal" disabled=${quieto || !n} onClick=${() => ponerPregunta(true)}>${n ? `Tirar ${n} ${n === 1 ? 'carta' : 'cartas'}` : 'Marca las que sobran'}</button></div></div>`}
+    ${pregunta && n > 0 && html`<${Modal} titulo=${n === 1 ? '¿Tirar esta carta?' : `¿Tirar estas ${n} cartas?`} cerrar=${() => ponerPregunta(false)}>
+      <ul class="lista-tirar">${fueras.map((m) => html`<li key=${m.id}><${TextoBlanca} t=${m.t} /></li>`)}</ul>
+      <p>No las recuperas y solo puedes descartar una vez en esta ronda.</p>
+      <div class="fila"><button id="no-tirar" class="boton" onClick=${() => ponerPregunta(false)}>Me las quedo</button><button id="si-tirar" class="boton principal" onClick=${() => acabar(fueras.map((m) => m.id))}>Sí, tirar</button></div><//>`}
+  </section>`;
+}
 
 function Marcador({ v, yo }) {
   const l = [...v.jugadores.filter((j) => j.rol === 'jugador')];
@@ -120,6 +136,7 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
     if (reveladas > (u.r || 0) && u.ronda === v.ronda) { ponerFoco(v.jugadas[reveladas - 1]?.id); sonar('voltear'); }
     if (u.id !== id) {
       ponerSel(null);
+      if (f === 'descarte') { ponerFoco(null); sonar('campana'); }
       if (f === 'jugar') { ponerFoco(null); if (ajustes.voz) leer(v.negra.t); if (soyZar || yo?.rol !== 'jugador') sonar('campana'); }
       if (f === 'resultado' && !v.nula) {
         ponerFoco(v.ganadoras[0]);
@@ -146,10 +163,11 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
     addEventListener('keydown', g); return () => removeEventListener('keydown', g);
   });
   const juega = yo?.rol === 'jugador' && !soyZar; const pendiente = juega && f === 'jugar' && !yo.listo;
-  const faltan = v.jugadores.filter((j) => j.rol === 'jugador' && j.id !== v.zarId && !j.listo && j.conectado);
+  const faltan = v.jugadores.filter((j) => j.rol === 'jugador' && (f === 'descarte' || j.id !== v.zarId) && !j.listo && j.conectado);
   const nombreZar = zar?.nombre;
   const texto = {
     espera: 'Faltan dolientes. La partida sigue en cuanto haya tres conectados.',
+    descarte: yo?.rol === 'jugador' && !yo.listo ? 'Marca hasta cinco cartas para cambiarlas gratis, o quédate con todas.' : `Faltan por decidir: ${faltan.map((j) => j.nombre).join(', ') || 'nadie'}`,
     negra: v.eligeNegra === p?.yo ? 'Traca final: vas en último lugar, así que eliges la carta negra.' : `Traca final: ${v.jugadores.find((j) => j.id === v.eligeNegra)?.nombre} elige la carta negra.`,
     jugar: soyZar ? 'Eres el zar. Lee la carta en voz alta mientras eligen.' : pendiente ? (v.negra?.pide > 1 ? `Elige ${v.negra.pide} cartas. El orden importa.` : 'Elige tu respuesta.') : `Faltan por jugar: ${faltan.map((j) => j.nombre).join(', ') || 'nadie'}`,
     revelar: soyZar ? 'Destapa las respuestas y léelas en voz alta.' : zar ? `${nombreZar} destapa las respuestas.` : 'Se destapan las respuestas.',
@@ -160,6 +178,7 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
   }[f];
   return html`<main class=${clases('mesa', `fase-${f}`, tele && 'tele')}>
     <${Marcador} v=${v} yo=${p?.yo} />
+    ${f === 'descarte' && html`<div class="titulo-descarte"><h1>Ronda de descarte</h1><p>La carta negra sale cuando todos hayan decidido.</p></div>`}
     <div class="estado" role="status"><p>${texto}</p><${Reloj} plazo=${s.plazo} /></div>
     ${v.aviso && !v.nula && html`<p class="aviso-ronda">${v.aviso}</p>`}
     <div class="tablero">
@@ -174,9 +193,9 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
         ${f === 'resultado' && esHost && html`<button id="siguiente" class="boton principal" onClick=${() => enviar('siguiente')}>${v.traca ? 'Ver el final' : 'Siguiente ronda'}</button>`}
       </div>`}
       ${v.jugadas.length > 0 && html`<ol class="jugadas" key=${v.ronda}>${v.jugadas.map((x, i) => html`<${Jugada} key=${x.id} x=${x} n=${i + 1} foco=${x.id === foco} elegida=${x.id === sel || x.id === p?.miVoto} ganadora=${v.ganadoras.includes(x.id)} abierta=${f === 'resultado'} propia=${p?.misJugadas.includes(x.id)} tocar=${() => tocar(x)} />`)}</ol>`}
-      ${(f === 'jugar' && !pendiente) && html`<div class="montones" aria-hidden="true">${v.jugadores.filter((j) => j.rol === 'jugador' && j.id !== v.zarId).map((j) => html`<span key=${j.id} class=${clases('monton', j.listo && 'puesto')}><${Flor} de=${j.id} n=${6} /></span>`)}</div>`}
+      ${((f === 'jugar' && !pendiente) || (f === 'descarte' && yo?.rol !== 'jugador')) && html`<div class="montones" aria-hidden="true">${v.jugadores.filter((j) => j.rol === 'jugador' && (f === 'descarte' || j.id !== v.zarId)).map((j) => html`<span key=${j.id} class=${clases('monton', j.listo && 'puesto')}><${Flor} de=${j.id} n=${6} /></span>`)}</div>`}
     </div>
+    ${f === 'descarte' && yo?.rol === 'jugador' && html`<${Descarte} key=${`d${v.ronda}`} s=${s} enviar=${enviar} hecho=${yo.listo} />`}
     ${pendiente && html`<${Mano} key="mano" s=${s} enviar=${enviar} avisar=${avisar} vetar=${vetar} />`}
-    ${soyZar && f === 'jugar' && p.descarte > 0 && html`<${Mano} key="zar" s=${s} enviar=${enviar} avisar=${avisar} vetar=${vetar} soloTirar=${true} />`}
   </main>`;
 }

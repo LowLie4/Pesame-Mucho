@@ -28,7 +28,7 @@ En la sala, «Crear o importar mazos». Una carta por línea: con `_` es negra (
 `n` (nivel: `suave`, `picante`, `sinpiedad`) y `c` (temas) son opcionales.
 
 ### Reglas de la casa
-Don Nadie, Doble o nada, Borrón y mano nueva, Velatorio asambleario, Que pase el siguiente, Traca final, refuerzos, cartas en blanco y descarte gratis (cada tres rondas por defecto, hasta cinco cartas). Se activan en la sala y cada una lleva su explicación.
+Don Nadie, Doble o nada, Borrón y mano nueva, Velatorio asambleario, Que pase el siguiente, Traca final, refuerzos, cartas en blanco y ronda de descarte (cada tres rondas por defecto: antes de salir la negra, todos pueden cambiar hasta cinco cartas). Se activan en la sala y cada una lleva su explicación.
 
 ## Desarrollo
 No hay compilación. Hace falta Node 20 o posterior solo para el servidor local y los tests.

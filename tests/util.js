@@ -10,7 +10,7 @@ export const mazoPrueba = (pide = 1, blancas = 300) => ({
 /** Mesa con n humanos; el primero es el anfitrión. */
 export function mesa({ n = 4, config = {}, pide = 1, semilla = 1, mazos, empezar = true } = {}) {
   const ctx = { ahora: 1000, azar: conSemilla(semilla), mazos: mazos || [mazoPrueba(pide)] };
-  const e = crearEstado({ codigo: 'TEST', config });
+  const e = crearEstado({ codigo: 'TEST', config: { descarte: 0, ...config } });
   for (let i = 0; i < n; i++) entrar(e, { clave: `k${i}`, nombre: `J${i}` }, ctx);
   e.hostId = 'j1';
   const m = {

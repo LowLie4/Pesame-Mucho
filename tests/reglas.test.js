@@ -74,12 +74,23 @@ test('{jugador} se rellena con alguien de la sala', () => {
   const m = mesa({ mazos }); assert.match(m.e.negra.t, /^J\d odia _/); assert.ok(m.e.jugadores[0].mano.every((c) => /de J\d$/.test(c.t)));
   assert.ok(mesa({ mazos, config: { nombres: false }, empezar: false }).hacer('j1', 'iniciar').error);
 });
-test('descarte gratis cada tres rondas: una vez, hasta cinco y también el zar', () => {
-  const m = mesa({ config: { puntos: 30 } }); const { e } = m; const tirar = (j, n) => m.hacer(j.id, 'descartar', { cartas: j.mano.slice(0, n).map((c) => c.id) });
-  for (let r = 1; r < 3; r++) { assert.equal(vistaPrivada(e, 'j1').descarte, 0); assert.ok(tirar(e.jugadores[0], 1).error); m.ganaRonda(); m.siguiente(); }
-  assert.equal(e.ronda, 3); const [a, b] = m.noZar(); const zar = e.jugadores.find((j) => j.id === e.zarId); assert.equal(vistaPrivada(e, a.id).descarte, 5);
-  assert.ok(tirar(a, 6).error); assert.ok(tirar(a, 0).error); assert.ok(m.hacer(a.id, 'descartar', { cartas: [b.mano[0].id] }).error);
-  for (const j of [a, zar]) { const antes = j.mano.map((c) => c.id); const p = j.puntos; assert.deepEqual(tirar(j, 5), {}); assert.equal(j.mano.length, 10); assert.equal(j.puntos, p); assert.ok(antes.slice(0, 5).every((id) => !j.mano.some((c) => c.id === id) && e.descB.includes(id))); assert.ok(tirar(j, 1).error); }
-  m.jugar(b); assert.ok(tirar(b, 1).error, 'después de jugar, no'); m.noZar().filter((j) => !m.de(j.id)).forEach((j) => m.jugar(j)); assert.equal(e.fase, 'revelar'); assert.ok(tirar(zar, 1).error);
+test('ronda de descarte: cada tres rondas, sin negra a la vista, una vez y también el zar', () => {
+  const m = mesa({ config: { puntos: 30, descarte: 3 } }); const { e } = m; const tirar = (j, n) => m.hacer(j.id, 'descartar', { cartas: j.mano.slice(0, n).map((c) => c.id) });
+  for (let r = 1; r < 3; r++) { assert.equal(e.fase, 'jugar'); assert.equal(vistaPrivada(e, 'j1').descarte, 0); assert.ok(tirar(e.jugadores[0], 1).error); m.ganaRonda(); m.siguiente(); }
+  assert.equal(e.ronda, 3); assert.equal(e.fase, 'descarte'); assert.equal(e.negra, null); assert.equal(vistaPublica(e, 0).negra, null); const negras = e.mazoN.length;
+  const [a, b, c] = m.noZar(); const zar = e.jugadores.find((j) => j.id === e.zarId); assert.equal(vistaPrivada(e, zar.id).descarte, 5);
+  assert.ok(tirar(a, 6).error); assert.ok(m.hacer(a.id, 'descartar', { cartas: [b.mano[0].id] }).error); assert.ok(m.hacer(a.id, 'descartar').error);
+  for (const j of [a, zar]) { const antes = j.mano.map((x) => x.id); const p = j.puntos; assert.deepEqual(tirar(j, 5), {}); assert.equal(j.mano.length, 10); assert.equal(j.puntos, p); assert.ok(antes.slice(0, 5).every((id) => !j.mano.some((x) => x.id === id) && e.descB.includes(id))); assert.ok(tirar(j, 1).error); }
+  const mano = b.mano.map((x) => x.id); assert.deepEqual(tirar(b, 0), {}); assert.deepEqual(b.mano.map((x) => x.id), mano); assert.equal(e.fase, 'descarte'); assert.equal(e.mazoN.length, negras);
+  tirar(c, 2); assert.equal(e.fase, 'jugar'); assert.ok(e.negra); assert.equal(e.ronda, 3); m.ganaRonda(); m.siguiente(); assert.equal(e.fase, 'jugar'); assert.equal(e.ronda, 4);
 });
-test('descarte apagado', () => { const m = mesa({ config: { descarte: 0 } }); m.e.ronda = 3; assert.equal(vistaPrivada(m.e, 'j1').descarte, 0); });
+test('el descarte no se queda colgado: se acaba el tiempo, alguien se va o hay bots', () => {
+  const m = mesa({ config: { descarte: 1 } }); assert.equal(m.e.fase, 'descarte'); m.pasar(46_000); assert.equal(m.e.fase, 'jugar'); assert.ok(m.e.jugadores.every((j) => j.mano.length === 10));
+  const k = mesa({ config: { descarte: 1 } }); ['j1', 'j2', 'j3'].forEach((id) => k.hacer(id, 'descartar', { cartas: [] })); assert.equal(k.e.fase, 'descarte'); k.hacer('j1', 'expulsar', { id: 'j4' }); assert.equal(k.e.fase, 'jugar');
+  const b = mesa({ n: 1, empezar: false, config: { descarte: 1 } }); for (let i = 0; i < 3; i++) b.hacer('j1', 'ponerBot'); b.hacer('j1', 'iniciar'); b.hacer('j1', 'descartar', { cartas: [] }); for (let i = 0; i < 10 && b.e.fase === 'descarte'; i++) b.pasar(1000); assert.equal(b.e.fase, 'jugar');
+});
+test('descarte apagado, con votación y antes de la traca', () => {
+  const m = mesa({ config: { descarte: 0 } }); m.ganaRonda(); m.siguiente(); m.ganaRonda(); m.siguiente(); assert.equal(m.e.fase, 'jugar');
+  const d = mesa({ config: { descarte: 1, democracia: true } }); assert.equal(d.e.fase, 'descarte'); assert.equal(d.e.zarId, null); d.e.jugadores.forEach((j) => d.hacer(j.id, 'descartar', { cartas: [] })); assert.equal(d.e.fase, 'jugar');
+  const t = mesa({ config: { descarte: 2, traca: true, fin: 'rondas', rondas: 2 } }); t.ganaRonda(); t.siguiente(); assert.ok(t.e.traca); assert.equal(t.e.fase, 'descarte'); t.e.jugadores.forEach((j) => t.hacer(j.id, 'descartar', { cartas: [] })); assert.equal(t.e.fase, 'negra');
+});

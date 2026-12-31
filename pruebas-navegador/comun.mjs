@@ -26,6 +26,8 @@ export const hasta = (p, f, arg, timeout = 30000) => p.waitForFunction(f, arg, {
 
 /** Una ronda entera a golpe de clic con las páginas dadas. */
 export async function ronda(ps, { captura } = {}) {
+  await Promise.all(ps.map((p) => hasta(p, () => ['jugar', 'descarte'].includes(pesame.vista?.fase))));
+  if ((await ver(ps[0])).fase === 'descarte') for (const p of ps) await p.click('#conservar');
   await Promise.all(ps.map((p) => hasta(p, () => pesame.vista?.fase === 'jugar')));
   const pide = await ps[0].evaluate(() => pesame.vista.negra.pide); let zar;
   for (const p of ps) {

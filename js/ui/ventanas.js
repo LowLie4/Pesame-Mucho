@@ -8,7 +8,7 @@ export const Reglas = ({ cerrar }) => html`<${Modal} titulo="Cómo se juega" cer
   <li><b>Rellénala con tus cartas.</b> Tienes diez. En Pide 2 y Pide 3 el orden importa.</li>
   <li><b>El zar destapa y elige.</b> Nadie sabe de quién es cada respuesta hasta que hay ganadora.</li>
   <li><b>Quien gana se lleva el punto.</b> El papel de zar pasa a la siguiente persona.</li>
-  <li><b>Cada tres rondas, descarte.</b> Antes de jugar puedes cambiar gratis hasta cinco cartas. El zar también. Se ajusta en la sala.</li></ol>
+  <li><b>Cada tres rondas, descarte.</b> Antes de ver la carta negra, todo el mundo puede cambiar gratis hasta cinco cartas, zar incluido. Se ajusta en la sala.</li></ol>
   <h3>En el salón de casa</h3><p>Abre la sala como «Pantalla grande» en la tele o en un ordenador. Enseña la carta, las respuestas y el marcador; cada móvil hace de mano.</p>
   <h3>Con teclado</h3><p><kbd>1</kbd> a <kbd>0</kbd> eligen carta, <kbd>Intro</kbd> confirma o destapa. En las respuestas elegidas, las flechas cambian el orden.</p>
   <h3>Si una carta no te gusta</h3><p>Toca ⊘ dos veces: no vuelve a salir en la sala y se guarda en tus vetadas.</p><//>`;

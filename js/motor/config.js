@@ -27,7 +27,7 @@ export const CONFIG_INICIAL = Object.freeze({
   niveles: ['suave', 'picante'], sinCategorias: [], mazos: [MAZO_OFICIAL], nombres: true,
   fantasma: false, apuesta: false, reinicio: false, democracia: false, supervivencia: false, traca: false,
   refuerzos: 0, blancas: 0,
-  descarte: 3, // descarte gratis cada tantas rondas; 0 = nunca
+  descarte: 3, // ronda de descarte cada tantas rondas; 0 = nunca
 });
 
 const entero = (v, min, max, def) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(max, Math.max(min, Math.round(+v))) : def);

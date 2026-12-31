@@ -110,7 +110,10 @@ input.codigo { text-transform: uppercase; letter-spacing: .3em; font-weight: 800
 
 .en-mano .orden.segunda { background: var(--ambar); }
 
-.fuera > .carta { opacity: .45; transform: rotate(-3deg) translateY(6px); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 5px var(--tinta), 0 0 0 4px var(--ambar); } .fuera .texto { text-decoration: line-through; } .nota-tirar { flex: 1; font-weight: 700; min-width: 14rem; } .boton.toca { border-color: var(--ambar); color: var(--ambar); }
+.fuera > .carta { opacity: .45; transform: rotate(-3deg) translateY(6px); box-shadow: inset 0 0 0 3px var(--papel), inset 0 0 0 5px var(--tinta), 0 0 0 4px var(--ambar); } .fuera .texto { text-decoration: line-through; }
+.titulo-descarte { text-align: center; } .titulo-descarte h1 { font: 700 clamp(2rem, 5vw, 3.2rem)/1 'Grenze Gotisch', serif; color: var(--ambar); margin: .4rem 0 .3rem; } .titulo-descarte p { margin: 0; }
+.fase-descarte .tablero:empty { display: none; } .zona-descarte { margin: auto; width: 100%; max-width: 70rem; } .zona-descarte .carta:disabled { cursor: default; opacity: 1; } .zona-descarte .barra-jugar { justify-content: center; }
+.sello { position: absolute; top: -.6rem; right: -.3rem; background: var(--ambar); color: var(--tinta); border-radius: 99px; padding: .1rem .6rem; font: 700 .85rem/1.5 'Alegreya Sans', sans-serif; }
 
 .lista-tirar { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; } .lista-tirar li { padding: .5rem .7rem; border: 2px solid currentColor; border-radius: 6px; } .lista-tirar .texto { margin: 0; }
 
@@ -144,7 +147,7 @@ input.codigo { text-transform: uppercase; letter-spacing: .3em; font-weight: 800
   .salon ul { grid-template-columns: minmax(0, 1fr); }
   .sala { grid-template-columns: minmax(0, 1fr); } .cabecera { gap: .5rem; padding: .3rem .6rem; } .logo { display: none; } .sala-ronda { margin: 0 auto 0 0; }
   .mesa { padding: .6rem .7rem 1rem; } .marcador { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding: .9rem .2rem .3rem; margin: 0 -.2rem; scrollbar-width: none; } .marcador li { flex: none; } .estado { font-size: 1.08rem; }
-  .tablero { flex-direction: column; align-items: stretch; } .columna-negra { width: 100%; position: static; } #destapar, #decidir, #siguiente { position: fixed; z-index: 5; left: .7rem; right: .7rem; bottom: calc(.7rem + env(safe-area-inset-bottom)); box-shadow: 0 0 0 .7rem #091713f2; } .mesa:not(.fase-jugar) { padding-bottom: 5.5rem; } .carta.negra { min-height: 8rem; padding: 1rem 1rem .4rem; gap: .4rem; } .negra .texto { font-size: 1.35rem; } .negra.t-l .texto { font-size: 1.2rem; } .negra.t-xl .texto { font-size: 1.05rem; }
+  .tablero { flex-direction: column; align-items: stretch; } .columna-negra { width: 100%; position: static; } #destapar, #decidir, #siguiente { position: fixed; z-index: 5; left: .7rem; right: .7rem; bottom: calc(.7rem + env(safe-area-inset-bottom)); box-shadow: 0 0 0 .7rem #091713f2; } .mesa:not(.fase-jugar, .fase-descarte) { padding-bottom: 5.5rem; } .carta.negra { min-height: 8rem; padding: 1rem 1rem .4rem; gap: .4rem; } .negra .texto { font-size: 1.35rem; } .negra.t-l .texto { font-size: 1.2rem; } .negra.t-xl .texto { font-size: 1.05rem; }
   .jugadas { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; } .giro > * { min-height: 7.5rem; } .conteo { top: 6.5rem; }
   .mano { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; } .en-mano kbd { display: none; } .en-mano > .carta { min-height: 7.2rem; padding: .85rem .8rem .65rem; }
   .barra-jugar { order: 2; background: #091713f2; margin: 0 -.7rem -1rem; padding: .6rem .7rem calc(.6rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--linea); z-index: 4; } .barra-jugar .fila { width: 100%; } .barra-jugar .principal { flex: 1; } .bandeja { flex-basis: 100%; } .bandeja:empty { display: none; }

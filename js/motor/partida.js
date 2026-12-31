@@ -12,6 +12,7 @@ export const T_REVELAR = 12_000;
 export const T_REVELAR_SOLO = 6_000; // sin zar que vaya pasando cartas
 export const T_ELIMINAR = 25_000;
 export const T_NEGRA = 30_000;
+export const T_DESCARTE = 45_000;
 export const T_RESULTADO = 14_000;
 export const EMOJIS = ['😂', '💀', '🤢', '🔥'];
 export const COLORES = ['#ff5fa2', '#ffb23e', '#f7e14a', '#7dffb3', '#4fd8e8', '#8ea6ff', '#c48bff', '#ff7a5c', '#b6e34b', '#f4a3d8', '#d9c7a0', '#9fb4bd'];
@@ -71,7 +72,7 @@ export function entrar(e, { clave, nombre, color, avatar, rol = 'jugador', bot =
   e.jugadores.push(j);
   if (enPartida(e) && rol === 'jugador') {
     rellenarMano(e, j, ctx);
-    if (e.fase === 'jugar' && bot) e.botEn[j.id] = ctx.ahora + 3000;
+    if (['jugar', 'descarte'].includes(e.fase) && bot) e.botEn[j.id] = ctx.ahora + 3000;
   }
   return j;
 }
@@ -91,6 +92,7 @@ function quitar(e, id, ctx) {
     j.mano.forEach((c) => descartar(e, c.id));
   }
   e.jugadores = e.jugadores.filter((x) => x.id !== id);
+  if (e.fase === 'descarte') comprobarDescartes(e, ctx);
   if (e.fase === 'jugar') comprobarListos(e, ctx);
   if (e.fase === 'votar') comprobarVotos(e, ctx);
 }
@@ -167,7 +169,19 @@ function nuevaRonda(e, ctx, primera = false) {
   if (!primera && !e.config.democracia) e.zarId = siguienteZar(e);
   e.ronda++;
   Object.assign(e, { jugadas: [], reveladas: 0, ganadoras: [], bote: 0, nula: false, burla: null, aviso: null, negra: null });
+  if (e.config.democracia) e.zarId = null;
   for (const j of jugando(e)) rellenarMano(e, j, ctx);
+  if (e.config.descarte && e.ronda % e.config.descarte === 0) {
+    // La negra no se roba hasta que acaba el descarte: así nadie puede verla antes
+    fase(e, 'descarte', e.config.tJugar ? T_DESCARTE : 0, ctx);
+    for (const j of jugando(e)) if (j.bot) e.botEn[j.id] = pausaBot(ctx);
+    return;
+  }
+  abrirRonda(e, ctx);
+}
+
+/** Saca la carta negra (o las opciones de la traca) y empieza la ronda. */
+function abrirRonda(e, ctx) {
   if (e.traca) {
     const min = Math.min(...activos(e).map((j) => j.puntos));
     e.eligeNegra = alguno(activos(e).filter((j) => j.puntos === min), ctx.azar).id;
@@ -245,11 +259,24 @@ function jugar(e, j, respuestas, ctx) {
   return {};
 }
 
-/** Cuántas cartas puede cambiar gratis ahora mismo: una vez por ronda de descarte y antes de jugar. */
+// ---------- Ronda de descarte ----------
+const haDescartado = (e, j) => j.descarteEn === e.ronda;
+
+/** Cuántas cartas puede cambiar gratis ahora mismo (0 si no toca o ya ha decidido). */
 export function descarteDisponible(e, j) {
-  const cada = e.config.descarte;
-  if (!cada || e.ronda % cada || e.fase !== 'jugar' || j.rol !== 'jugador' || j.descarteEn === e.ronda || haJugado(e, j.id)) return 0;
+  if (e.fase !== 'descarte' || j.rol !== 'jugador' || haDescartado(e, j)) return 0;
   return Math.min(MAX_DESCARTE, j.mano.length);
+}
+
+/** Cierra el turno de descarte de alguien; sin cartas, se queda con su mano. */
+function decidirDescarte(e, j, ids, ctx) {
+  if (ids.length) cambiarCartas(e, j, ids, ctx);
+  j.descarteEn = e.ronda;
+  comprobarDescartes(e, ctx);
+}
+
+function comprobarDescartes(e, ctx) {
+  if (e.fase === 'descarte' && !jugando(e).some((j) => !haDescartado(e, j) && !ausente(j, ctx.ahora))) abrirRonda(e, ctx);
 }
 
 /** Cambia cartas por otras. Roba antes de tirar, para que no vuelvan las mismas si queda mazo. */
@@ -486,10 +513,10 @@ export function aplicar(e, quien, a, ctx) {
     case 'descartar': {
       const max = descarteDisponible(e, j);
       if (!max) return { error: 'Ahora no toca descarte.' };
-      const ids = Array.isArray(a.cartas) ? [...new Set(a.cartas)] : [];
-      if (!ids.length || ids.length > max || !ids.every((id) => j.mano.some((c) => c.id === id))) return { error: `Elige entre 1 y ${max} cartas de tu mano.` };
-      cambiarCartas(e, j, ids, ctx);
-      j.descarteEn = e.ronda;
+      if (!Array.isArray(a.cartas)) return { error: 'Acción no válida.' };
+      const ids = [...new Set(a.cartas)];
+      if (ids.length > max || !ids.every((id) => j.mano.some((c) => c.id === id))) return { error: `Elige como mucho ${max} cartas de tu mano.` };
+      decidirDescarte(e, j, ids, ctx);
       return {};
     }
     case 'elegirNegra': {
@@ -561,6 +588,7 @@ export function tic(e, ctx) {
     const b = jugador(e, id);
     if (!b) continue;
     if (e.fase === 'jugar' && !haJugado(e, id)) jugar(e, b, [elegirCartas(b.mano, e.negra, e.cartas, ctx.azar)], ctx);
+    else if (e.fase === 'descarte') { if (!haDescartado(e, b)) decidirDescarte(e, b, barajar(b.mano, ctx.azar).slice(0, Math.floor(ctx.azar() * 4)).map((c) => c.id), ctx); }
     else if (e.fase === 'negra') ponerNegra(e, alguno(e.opciones, ctx.azar), ctx);
     else if (e.fase === 'revelar') revelar(e, ctx);
     else if (e.fase === 'elegir') resolver(e, [elegirJugada(e.jugadas, ctx.azar).id], ctx);
@@ -575,6 +603,7 @@ export function tic(e, ctx) {
 
   if (e.limite && ahora >= e.limite) {
     switch (e.fase) {
+      case 'descarte': abrirRonda(e, ctx); break;
       case 'negra': ponerNegra(e, alguno(e.opciones, ctx.azar), ctx); break;
       case 'jugar':
         if (e.config.alAgotar === 'azar') for (const j of activos(e)) if (j.id !== e.zarId && !haJugado(e, j.id)) jugarAlAzar(e, j, ctx);
@@ -589,7 +618,8 @@ export function tic(e, ctx) {
   }
   // Ausentes que dejan de bloquear la mesa
   const antes = e.fase;
-  if (e.fase === 'jugar') comprobarListos(e, ctx);
+  if (e.fase === 'descarte') comprobarDescartes(e, ctx);
+  else if (e.fase === 'jugar') comprobarListos(e, ctx);
   else if (e.fase === 'votar') comprobarVotos(e, ctx);
   return e.fase !== antes;
 }
@@ -613,7 +643,7 @@ export function vistaPublica(e, ahora) {
     finTiempo: e.config.fin === 'tiempo' && enPartida(e) ? Math.max(0, e.inicio + e.config.minutos * 60_000 - ahora) : null,
     jugadores: e.jugadores.map((j) => ({
       id: j.id, nombre: j.nombre, color: j.color, avatar: j.avatar, rol: j.rol, bot: j.bot, puntos: j.puntos, conectado: j.conectado,
-      listo: e.fase === 'jugar' ? haJugado(e, j.id) : e.fase === 'votar' ? haVotado(e, j.id) : false,
+      listo: e.fase === 'descarte' ? haDescartado(e, j) : e.fase === 'jugar' ? haJugado(e, j.id) : e.fase === 'votar' ? haVotado(e, j.id) : false,
     })),
     // Mientras se juega no se dice cuántas hay: una apuesta se notaría.
     jugadas: e.fase === 'jugar' ? [] : e.jugadas.map((x, i) => ({

@@ -1,7 +1,13 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.9.0';
+export const VERSION = '0.10.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.10.0', fecha: '2026-12-31', cambios: [
+      'Ronda de descarte: cada tres rondas, tus cartas salen en el centro para cambiarlas antes de que aparezca la carta negra.',
+      'Las cartas que recibes salen marcadas como nuevas.',
+    ],
+  },
   {
     version: '0.9.0', fecha: '2026-12-31', cambios: [
       '57 cartas negras nuevas para Sin piedad: cortas y sin anestesia.',
