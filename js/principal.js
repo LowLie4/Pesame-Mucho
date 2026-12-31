@@ -1,6 +1,7 @@
 import { html, render, useState, useEffect, useRef, Modal } from './ui/base.js';
 import { Mayores, Portada, Rotulo } from './ui/portada.js';
 import { Sala } from './ui/sala.js';
+import { PanelReglas } from './ui/reglas-sala.js';
 import { Mesa } from './ui/mesa.js';
 import { Fin } from './ui/fin.js';
 import { Reglas, Ajustes, Novedades } from './ui/ventanas.js';
@@ -79,7 +80,7 @@ function App() {
     pantalla = html`<div class="juego"><header class="cabecera"><span class="logo">Pésame Mucho</span><span class="sala-ronda">Sala <b>${v.codigo}</b>${v.ronda ? ` · Ronda ${v.ronda}` : ''}</span>
       <nav><button class="icono" aria-label="Cómo se juega" title="Cómo se juega" onClick=${() => abrir('reglas')}>?</button><button class="icono" aria-label=${ajustes.silencio ? 'Activar sonido' : 'Silenciar'} title="Sonido" onClick=${() => cambiarAjustes({ silencio: !ajustes.silencio })}>${ajustes.silencio ? '🔇' : '🔔'}</button><button class="icono" aria-label="Ajustes" title="Ajustes" onClick=${() => abrir('ajustes')}>⚙</button><button class="icono" aria-label="Salir" title="Salir" onClick=${() => abrir('salir')}>⏻</button></nav></header>
       ${s.red === 'reconectando' && html`<p class="cinta" role="alert">Se ha perdido al anfitrión. Buscando relevo…</p>`}
-      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
+      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} extras=${(x) => html`<${PanelReglas} ...${x} />`} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
   }
   const cerrar = () => abrir(null);
   return html`${pantalla}

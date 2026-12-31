@@ -1,7 +1,13 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.2.0';
+export const VERSION = '0.3.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.3.0', fecha: '2026-12-31', cambios: [
+      'Reglas de la casa: Don Nadie, Doble o nada, Borrón y mano nueva, Velatorio asambleario, Que pase el siguiente y Traca final.',
+      'Refuerzos en Pide 2 y Pide 3.',
+    ],
+  },
   {
     version: '0.2.0', fecha: '2026-12-31', cambios: [
       'Mazo de la casa completo: 130 cartas negras y 615 blancas, todas originales.',
