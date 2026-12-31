@@ -1,7 +1,14 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.2.0', fecha: '2026-12-31', cambios: [
+      'Mazo de la casa completo: 130 cartas negras y 615 blancas, todas originales.',
+      'Tres niveles de humor y doce temas que se pueden apagar en la sala.',
+      'Cartas con los nombres de los jugadores.',
+    ],
+  },
   {
     version: '0.1.0', fecha: '2026-12-31', cambios: [
       'Primera versión jugable: salas con enlace, código y QR, de 3 a 12 jugadores y espectadores.',

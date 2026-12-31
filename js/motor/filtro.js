@@ -13,7 +13,7 @@ const INSULTOS = new Set(('maricon maricones mariconazo marica maricas sudaca su
 
 // Las cartas se combinan solas: una inocente sobre niños puede caer junto a otra sexual.
 // Por eso, en cartas escritas por jugadores, los menores quedan fuera del todo.
-const MENORES = /\b(nin[oa]s?|ninit[oa]s?|bebes?|menor(es)? de edad|menores|infantil(es)?|infancia|colegial(as|es)?|adolescentes?|guarderia|lolitas?|quinceaner[oa]s?|pederast\w*|pedofil\w*)\b/;
+const MENORES = /\b(nin[oa]s?|ninit[oa]s?|(un|el|los|mi|tu|su) bebes?|menor(es)? de edad|menores|infantil(es)?|infancia|colegial(as|es)?|adolescentes?|guarderia|lolitas?|quinceaner[oa]s?|pederast\w*|pedofil\w*)\b/;
 const EDAD = /\b(de|con) ([1-9]|1[0-7]) anos\b/;
 
 export function normalizar(t) {
@@ -32,7 +32,7 @@ export function filtrar(texto, max = MAX_BLANCA) {
     return { ok: false, motivo: 'Ese insulto no entra. Seguro que se te ocurre algo con más gracia.' };
   }
   const sinDisfraz = t.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (MENORES.test(n) || EDAD.test(sinDisfraz)) {
+  if (MENORES.test(n) || /bebé/i.test(t) || EDAD.test(sinDisfraz)) {
     return { ok: false, motivo: 'Sin niños: al combinarse con otras cartas podría salir algo que no queremos.' };
   }
   return { ok: true, texto: t };

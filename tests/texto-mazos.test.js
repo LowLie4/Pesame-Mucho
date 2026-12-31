@@ -19,8 +19,8 @@ test('rellenar huecos: contracciones, mayúsculas y puntos', () => {
 });
 test('limpiar quita controles y corta sin romper emojis', () => { assert.equal(limpiar(' a\u0000\u202e b '), 'a b'); assert.equal(limpiar('💀💀💀', 2), '💀💀'); });
 test('filtro: bloquea insultos y menores, deja pasar lo normal', () => {
-  for (const t of ['un MARICÓN', 'los sud4cas', 'una niña', 'alguien de 15 años', '']) assert.equal(filtrar(t).ok, false, t);
-  for (const t of ['una mariquita en el vino', 'un polvo de siete minutos', 'mi cuñado de 45 años', 'la baraja del judío errante', 'un whisky de 12 euros']) assert.equal(filtrar(t).ok, true, t);
+  for (const t of ['un MARICÓN', 'los sud4cas', 'una niña', 'alguien de 15 años', 'dos bebés', '']) assert.equal(filtrar(t).ok, false, t);
+  for (const t of ['una mariquita en el vino', 'quien bebe solo', 'un polvo de siete minutos', 'mi cuñado de 45 años', 'la baraja del judío errante', 'un whisky de 12 euros']) assert.equal(filtrar(t).ok, true, t);
 });
 test('filtro por nivel, categoría, veto, nombres y mazo', () => {
   const m = [{ id: 'oficial', negras: [], blancas: [{ id: 'a', t: 'a', n: 'suave', c: ['cuerpo'] }, { id: 'b', t: 'b', n: 'picante', c: ['sexo', 'muerte'] }, { id: 'c', t: '{jugador}', n: 'suave', c: [] }] }, { id: 'p-x', negras: [], blancas: [{ id: 'd', t: 'd' }] }];
@@ -42,4 +42,9 @@ test('mazo oficial bien formado', () => {
   const t = [...NEGRAS, ...BLANCAS]; assert.equal(new Set(t.map((c) => c.id)).size, t.length); assert.equal(new Set(t.map((c) => c.t.toLowerCase())).size, t.length);
   for (const c of t) { assert.ok(NIVELES[c.n], c.id); assert.ok(c.c.length && c.c.every((x) => CATEGORIAS[x]), c.id); const f = filtrar(c.t, 200); assert.ok(f.ok, `${c.id}: ${c.t} ${f.motivo}`); }
   for (const c of NEGRAS) assert.ok(contarHuecos(c.t) >= 1 && contarHuecos(c.t) <= 3, c.id); for (const c of BLANCAS) assert.equal(contarHuecos(c.t), 0);
+});
+test('el mazo cumple lo acordado: cantidades, mezcla y nombres', () => {
+  assert.ok(NEGRAS.length >= 120 && BLANCAS.length >= 500);
+  for (const n of Object.keys(NIVELES)) { assert.ok(NEGRAS.filter((c) => c.n === n).length >= 40, n); assert.ok(BLANCAS.filter((c) => c.n === n).length >= 12 * 13 + 3, `${n} da para 12 jugadores`); for (const h of [1, 2, 3]) assert.ok(NEGRAS.some((c) => c.n === n && contarHuecos(c.t) === h)); }
+  assert.ok([...NEGRAS, ...BLANCAS].filter((c) => c.t.includes('{jugador}')).length >= 10);
 });
