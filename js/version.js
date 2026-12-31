@@ -1,7 +1,12 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.6.0';
+export const VERSION = '0.7.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.7.0', fecha: '2026-12-31', cambios: [
+      '40 cartas negras y 97 blancas nuevas. La mayoría, para Sin piedad.',
+    ],
+  },
   {
     version: '0.6.0', fecha: '2026-12-31', cambios: [
       'Descarte gratis: cada tres rondas puedes cambiar hasta cinco cartas antes de jugar. El zar también.',
