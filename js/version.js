@@ -1,7 +1,14 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.8.0';
+export const VERSION = '0.9.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.9.0', fecha: '2026-12-31', cambios: [
+      '57 cartas negras nuevas para Sin piedad: cortas y sin anestesia.',
+      '21 negras flojas bajan de Sin piedad a Picante.',
+      'Antes de descartar, un aviso enseña las cartas que vas a tirar y pide confirmación.',
+    ],
+  },
   {
     version: '0.8.0', fecha: '2026-12-31', cambios: [
       '114 cartas blancas nuevas para Sin piedad: más cortas y mucho más bestias.',
