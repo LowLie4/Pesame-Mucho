@@ -1,7 +1,12 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.10.0';
+export const VERSION = '0.11.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.11.0', fecha: '2026-12-31', cambios: [
+      '194 cartas blancas cortísimas en los tres niveles: de una a tres palabras, y 122 de una sola.',
+    ],
+  },
   {
     version: '0.10.0', fecha: '2026-12-31', cambios: [
       'Ronda de descarte: cada tres rondas, tus cartas salen en el centro para cambiarlas antes de que aparezca la carta negra.',
