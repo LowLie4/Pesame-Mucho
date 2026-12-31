@@ -1,6 +1,6 @@
 {
   "name": "pesame-mucho",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "description": "Juego de cartas de humor negro para jugar con amigos en el navegador",

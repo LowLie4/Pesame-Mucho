@@ -2,7 +2,7 @@
 
 Juego de cartas de humor negro para jugar con amigos en el navegador, cada uno con su pantalla. De 3 a 12 jugadores. **Solo para mayores de 18 años.**
 
-El mazo de la casa tiene 190 cartas negras y más de 750 blancas. Todas las cartas, el nombre y el diseño son originales.
+El mazo de la casa tiene 190 cartas negras y más de 850 blancas. Todas las cartas, el nombre y el diseño son originales.
 
 ## Jugar
 1. Una persona pone su apodo y abre una sala.
