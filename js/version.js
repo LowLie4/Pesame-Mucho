@@ -1,7 +1,12 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.5.0';
+export const VERSION = '0.5.1';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.1', fecha: '2026-12-31', cambios: [
+      '20 cartas negras y 42 blancas nuevas, casi todas para los niveles Picante y Sin piedad.',
+    ],
+  },
   {
     version: '0.5.0', fecha: '2026-12-31', cambios: [
       'Pantalla grande: la tele enseña la mesa y los móviles hacen de mano.',
