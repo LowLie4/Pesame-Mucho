@@ -2,6 +2,7 @@ import { html, useState, useEffect, useLayoutEffect, useRef, clases, Negra, Text
 import { rellenar, mayuscula } from '../motor/texto.js';
 import { EMOJIS } from '../motor/partida.js';
 import { filtrar, MAX_BLANCA } from '../motor/filtro.js';
+import { QR, enlaceSala } from './sala.js';
 import { sonar } from '../sonido.js';
 import { leer, hayVoz } from '../voz.js';
 import { confeti } from './efectos.js';
@@ -94,7 +95,7 @@ function Marcador({ v, yo }) {
 
 export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
   const { vista: v, privada: p, esHost } = s; const yo = v.jugadores.find((j) => j.id === p?.yo); const c = v.config; const f = v.fase;
-  const soyZar = v.zarId && v.zarId === p?.yo; const zar = v.jugadores.find((j) => j.id === v.zarId);
+  const tele = yo?.rol === 'pantalla'; const soyZar = v.zarId && v.zarId === p?.yo; const zar = v.jugadores.find((j) => j.id === v.zarId);
   const reveladas = v.jugadas.filter((x) => x.cartas).length;
   const [foco, ponerFoco] = useState(null); const [previa, ponerPrevia] = useState([]); const [sel, ponerSel] = useState(null);
   useEffect(() => { const g = (e) => ponerPrevia(e.detail); addEventListener('pm-previa', g); return () => removeEventListener('pm-previa', g); }, []);
@@ -143,7 +144,7 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
     votar: p?.miVoto ? `Has votado. Faltan: ${faltan.map((j) => j.nombre).join(', ') || 'nadie'}` : yo?.rol === 'jugador' ? 'Vota la mejor. La tuya no vale.' : 'La mesa está votando.',
     resultado: v.nula ? v.aviso : v.burla || (() => { const g = v.jugadas.filter((x) => v.ganadoras.includes(x.id)).map((x) => x.autor.nombre); const u = [...new Set(g)]; return u.length > 1 ? `Empate: puntúan ${u.join(' y ')}.` : `${u[0]} se lleva ${v.traca ? 'dos puntos' : 'el punto'}.`; })(),
   }[f];
-  return html`<main class=${clases('mesa', `fase-${f}`, yo?.rol === 'pantalla' && 'tele')}>
+  return html`<main class=${clases('mesa', `fase-${f}`, tele && 'tele')}>
     <${Marcador} v=${v} yo=${p?.yo} />
     <div class="estado" role="status"><p>${texto}</p><${Reloj} plazo=${s.plazo} /></div>
     ${v.aviso && !v.nula && html`<p class="aviso-ronda">${v.aviso}</p>`}
@@ -155,10 +156,11 @@ export function Mesa({ s, enviar, avisar, vetar, ajustes }) {
         ${enFoco && ['revelar', 'elegir', 'eliminar', 'votar', 'resultado'].includes(f) && yo?.rol !== 'pantalla' && html`<div class="reacciones" aria-label="Reacciones">${EMOJIS.map((e) => html`<button key=${e} disabled=${p.misJugadas.includes(enFoco.id)} onClick=${() => enviar('reaccionar', { jugada: enFoco.id, emoji: e })}>${e}</button>`)}</div>`}
         ${f === 'revelar' && soyZar && html`<button id="destapar" class="boton principal" onClick=${revelar}>Destapar la siguiente</button>`}
         ${decide && !(f === 'votar' && p.miVoto && !sel) && html`<button id="decidir" class="boton principal" disabled=${!sel} onClick=${confirmar}>${sel ? verbo[0] : 'Toca una respuesta'}</button>`}
+        ${tele && html`<div class="qr-mesa"><${QR} texto=${enlaceSala(v.codigo)} /><span>Entra con <b>${v.codigo}</b></span></div>`}
         ${f === 'resultado' && esHost && html`<button id="siguiente" class="boton principal" onClick=${() => enviar('siguiente')}>${v.traca ? 'Ver el final' : 'Siguiente ronda'}</button>`}
       </div>`}
       ${v.jugadas.length > 0 && html`<ol class="jugadas" key=${v.ronda}>${v.jugadas.map((x, i) => html`<${Jugada} key=${x.id} x=${x} n=${i + 1} foco=${x.id === foco} elegida=${x.id === sel || x.id === p?.miVoto} ganadora=${v.ganadoras.includes(x.id)} abierta=${f === 'resultado'} propia=${p?.misJugadas.includes(x.id)} tocar=${() => tocar(x)} />`)}</ol>`}
-      ${f === 'jugar' && !pendiente && html`<div class="montones" aria-hidden="true">${v.jugadores.filter((j) => j.rol === 'jugador' && j.id !== v.zarId).map((j) => html`<span key=${j.id} class=${clases('monton', j.listo && 'puesto')}><${Flor} de=${j.id} n=${6} /></span>`)}</div>`}
+      ${(f === 'jugar' && !pendiente) && html`<div class="montones" aria-hidden="true">${v.jugadores.filter((j) => j.rol === 'jugador' && j.id !== v.zarId).map((j) => html`<span key=${j.id} class=${clases('monton', j.listo && 'puesto')}><${Flor} de=${j.id} n=${6} /></span>`)}</div>`}
     </div>
     ${pendiente && html`<${Mano} s=${s} enviar=${enviar} avisar=${avisar} vetar=${vetar} />`}
   </main>`;

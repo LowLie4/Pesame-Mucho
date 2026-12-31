@@ -11,6 +11,25 @@ Todas las cartas, el nombre y el diseño son originales.
 
 Quien abre la sala hace de servidor: conviene que juegue desde un ordenador y con la pestaña abierta. Si se va, otra persona toma el relevo.
 
+### Pantalla grande
+En la portada elige «Pantalla grande» y abre la mesa en la tele o en un ordenador. Los móviles entran con el QR y hacen de mano. También se puede entrar así en una sala ya abierta.
+
+### Mazos propios
+En la sala, «Crear o importar mazos». Una carta por línea: con `_` es negra (de uno a tres huecos) y sin él es blanca. `{jugador}` se cambia por el nombre de alguien. Se guardan en el navegador y se pasan a otros como archivo JSON:
+
+```json
+{
+  "nombre": "Los del pueblo",
+  "negras": [{ "t": "Nadie le perdona a {jugador} lo de _." }],
+  "blancas": [{ "t": "un kebab a las siete de la mañana", "n": "suave", "c": ["cuerpo"] }]
+}
+```
+
+`n` (nivel: `suave`, `picante`, `sinpiedad`) y `c` (temas) son opcionales.
+
+### Reglas de la casa
+Don Nadie, Doble o nada, Borrón y mano nueva, Velatorio asambleario, Que pase el siguiente, Traca final, refuerzos y cartas en blanco. Se activan en la sala y cada una lleva su explicación.
+
 ## Desarrollo
 No hay compilación. Hace falta Node 20 o posterior solo para el servidor local y los tests.
 

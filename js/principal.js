@@ -3,6 +3,7 @@ import { Mayores, Portada, Rotulo } from './ui/portada.js';
 import { Sala } from './ui/sala.js';
 import { PanelReglas } from './ui/reglas-sala.js';
 import { PanelMazos, VentanaMazos } from './ui/mazos.js';
+import { Salon } from './ui/salon.js';
 import { Mesa } from './ui/mesa.js';
 import { Fin } from './ui/fin.js';
 import { Reglas, Ajustes, Novedades } from './ui/ventanas.js';
@@ -80,7 +81,7 @@ function App() {
   if (!listo) return null;
   if (!mayor) return html`<${Mayores} entrar=${() => { almacen.ponerMayor(); ponerMayor(true); }} />`;
   const v = s?.vista; let pantalla;
-  if (!s) pantalla = html`<${Portada} ...${{ perfil, cambiarPerfil, codigo, crear, unir, abrir }} reanudable=${guardada && Date.now() - guardada.ahora < 6 * 3600_000 ? guardada.codigo : null} reanudar=${() => reanudar('jugador')} />`;
+  if (!s) pantalla = html`<${Portada} ...${{ perfil, cambiarPerfil, codigo, crear, unir, abrir, modo: url.get('modo') }} reanudable=${guardada && Date.now() - guardada.ahora < 6 * 3600_000 ? guardada.codigo : null} reanudar=${() => reanudar('jugador')} />`;
   else if (!v || s.red === 'perdida') {
     pantalla = html`<main class="portada"><${Rotulo} /><section class="esquela"><h2>${s.red === 'perdida' ? 'Sin conexión' : `Entrando en ${s.codigo}`}</h2><p>${s.motivo || 'Buscando a tus amigos. Puede tardar unos segundos.'}</p>
       ${s.red === 'perdida' && html`<button class="boton principal" onClick=${() => unir(s.codigo, s.rol)}>Volver a intentarlo</button>`}<button class="boton" onClick=${salir}>Volver al inicio</button></section></main>`;
@@ -89,7 +90,7 @@ function App() {
     pantalla = html`<div class="juego"><header class="cabecera"><span class="logo">Pésame Mucho</span><span class="sala-ronda">Sala <b>${v.codigo}</b>${v.ronda ? ` · Ronda ${v.ronda}` : ''}</span>
       <nav><button class="icono" aria-label="Cómo se juega" title="Cómo se juega" onClick=${() => abrir('reglas')}>?</button><button class="icono" aria-label=${ajustes.silencio ? 'Activar sonido' : 'Silenciar'} title="Sonido" onClick=${() => cambiarAjustes({ silencio: !ajustes.silencio })}>${ajustes.silencio ? '🔇' : '🔔'}</button><button class="icono" aria-label="Ajustes" title="Ajustes" onClick=${() => abrir('ajustes')}>⚙</button><button class="icono" aria-label="Salir" title="Salir" onClick=${() => abrir('salir')}>⏻</button></nav></header>
       ${s.red === 'reconectando' && html`<p class="cinta" role="alert">Se ha perdido al anfitrión. Buscando relevo…</p>`}
-      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} extras=${(x) => html`<${PanelMazos} ...${{ ...x, mazos, abrir }} /><${PanelReglas} ...${x} />`} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
+      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} extras=${(x) => html`<${PanelMazos} ...${{ ...x, mazos, abrir }} /><${PanelReglas} ...${x} />`} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} extras=${(x) => html`<${Salon} v=${x} avisar=${avisar} />`} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
   }
   const cerrar = () => abrir(null);
   return html`${pantalla}

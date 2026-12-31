@@ -1,7 +1,15 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.4.0';
+export const VERSION = '0.5.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.5.0', fecha: '2026-12-31', cambios: [
+      'Pantalla grande: la tele enseña la mesa y los móviles hacen de mano.',
+      'Salón de la vergüenza con las combinaciones ganadoras, para descargar o compartir como imagen.',
+      'Premio a la carta más reída de la noche.',
+      'Pulido en móvil, avisos y relevo del anfitrión.',
+    ],
+  },
   {
     version: '0.4.0', fecha: '2026-12-31', cambios: [
       'Mazos propios: escribir, importar, editar y exportar en JSON.',

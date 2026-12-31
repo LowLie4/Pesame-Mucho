@@ -28,6 +28,7 @@ export function Sala({ s, enviar, configurar, avisar, extras }) {
   const ritmo = Object.keys(RITMOS).find((k) => ['puntos', 'tJugar', 'tElegir'].every((x) => RITMOS[k][x] === c[x]));
   return html`<main class="sala">
     <section class="esquela invitar"><h2>Sala</h2><p class="codigo-grande">${v.codigo}</p>
+      ${yo?.rol === 'pantalla' && html`<p class="nota">Esta pantalla es la mesa. Entrad con el móvil para jugar.</p>`}
       <div class="fila"><button class="boton" onClick=${compartir}>Compartir enlace</button><button class="boton" aria-expanded=${qr ? 'true' : 'false'} onClick=${() => ponerQr(!qr)}>QR</button></div>
       ${(qr || yo?.rol === 'pantalla') && html`<${QR} texto=${enlace} />`}
       <h3>En la mesa <small>${mesa.length} de 12</small></h3>
