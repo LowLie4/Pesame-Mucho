@@ -4,7 +4,7 @@ import { barajar, alguno } from './azar.js';
 import { contarHuecos, ponerNombre, limpiar } from './texto.js';
 import { filtrar } from './filtro.js';
 import { filtrarCartas } from './mazos.js';
-import { sanear, CONFIG_INICIAL, MIN_JUGADORES, MAX_JUGADORES, TAM_MANO } from './config.js';
+import { sanear, CONFIG_INICIAL, MIN_JUGADORES, MAX_JUGADORES, TAM_MANO, MAX_DESCARTE } from './config.js';
 import { NOMBRES_BOT, elegirCartas, elegirJugada } from './bots.js';
 
 export const GRACIA = 10_000; // ms antes de dar por ausente a quien se desconecta
@@ -144,7 +144,7 @@ function iniciar(e, ctx) {
     descN: [], descB: [], ronda: 0, inicio: ctx.ahora, zarId: null, negra: null, jugadas: [], traca: false, ganadoras: [],
     fantasma: 0, historial: [], masReida: null, aviso: null, burla: null,
   });
-  for (const j of e.jugadores) { j.puntos = 0; j.mano = []; j.blancas = e.config.blancas; }
+  for (const j of e.jugadores) { j.puntos = 0; j.mano = []; j.blancas = e.config.blancas; j.descarteEn = 0; }
   // El primer zar sale a suertes
   const a = activos(e);
   e.zarId = alguno(a, ctx.azar).id;
@@ -243,6 +243,21 @@ function jugar(e, j, respuestas, ctx) {
   for (const l of listas) nuevaJugada(e, j.id, l, apuesta);
   comprobarListos(e, ctx);
   return {};
+}
+
+/** Cuántas cartas puede cambiar gratis ahora mismo: una vez por ronda de descarte y antes de jugar. */
+export function descarteDisponible(e, j) {
+  const cada = e.config.descarte;
+  if (!cada || e.ronda % cada || e.fase !== 'jugar' || j.rol !== 'jugador' || j.descarteEn === e.ronda || haJugado(e, j.id)) return 0;
+  return Math.min(MAX_DESCARTE, j.mano.length);
+}
+
+/** Cambia cartas por otras. Roba antes de tirar, para que no vuelvan las mismas si queda mazo. */
+function cambiarCartas(e, j, ids, ctx) {
+  const viejas = sacarDeMano(j, ids); const total = j.mano.length + viejas.length;
+  darCartas(e, j, viejas.length, ctx);
+  viejas.forEach((c) => descartar(e, c.id));
+  if (j.mano.length < total) darCartas(e, j, total - j.mano.length, ctx);
 }
 
 function jugarAlAzar(e, j, ctx) {
@@ -465,9 +480,18 @@ export function aplicar(e, quien, a, ctx) {
       if (!e.config.reinicio) return { error: 'La regla «Borrón y mano nueva» no está activa.' };
       if (e.fase !== 'jugar' || zar || j.rol !== 'jugador' || haJugado(e, j.id)) return { error: 'Solo se puede antes de jugar tu carta.' };
       if (j.puntos < 1) return { error: 'No tienes ningún punto que gastar.' };
-      { const n = j.mano.length; j.puntos--; const viejas = j.mano; j.mano = []; darCartas(e, j, n, ctx); viejas.forEach((c) => descartar(e, c.id));
-        if (j.mano.length < n) darCartas(e, j, n - j.mano.length, ctx); }
+      j.puntos--;
+      cambiarCartas(e, j, j.mano.map((c) => c.id), ctx);
       return {};
+    case 'descartar': {
+      const max = descarteDisponible(e, j);
+      if (!max) return { error: 'Ahora no toca descarte.' };
+      const ids = Array.isArray(a.cartas) ? [...new Set(a.cartas)] : [];
+      if (!ids.length || ids.length > max || !ids.every((id) => j.mano.some((c) => c.id === id))) return { error: `Elige entre 1 y ${max} cartas de tu mano.` };
+      cambiarCartas(e, j, ids, ctx);
+      j.descarteEn = e.ronda;
+      return {};
+    }
     case 'elegirNegra': {
       if (e.fase !== 'negra' || e.eligeNegra !== quien) return fueraDeFase;
       const o = e.opciones.find((x) => x.id === a.carta);
@@ -607,7 +631,7 @@ export function vistaPrivada(e, id) {
   const j = jugador(e, id);
   if (!j) return null;
   return {
-    yo: id, mano: j.mano, blancas: j.blancas,
+    yo: id, mano: j.mano, blancas: j.blancas, descarte: descarteDisponible(e, j),
     misJugadas: e.jugadas.filter((x) => x.jugadorId === id).map((x) => x.id),
     miVoto: e.jugadas.find((x) => x.votos.includes(id))?.id ?? null,
   };

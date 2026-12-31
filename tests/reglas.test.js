@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mesa } from './util.js';
-import { vistaPublica } from '../js/motor/partida.js';
+import { vistaPublica, vistaPrivada } from '../js/motor/partida.js';
 import { sanear } from '../js/motor/config.js';
 
 const dar = (m, id, n) => { m.e.jugadores.find((j) => j.id === id).puntos = n; };
@@ -74,3 +74,12 @@ test('{jugador} se rellena con alguien de la sala', () => {
   const m = mesa({ mazos }); assert.match(m.e.negra.t, /^J\d odia _/); assert.ok(m.e.jugadores[0].mano.every((c) => /de J\d$/.test(c.t)));
   assert.ok(mesa({ mazos, config: { nombres: false }, empezar: false }).hacer('j1', 'iniciar').error);
 });
+test('descarte gratis cada tres rondas: una vez, hasta cinco y también el zar', () => {
+  const m = mesa({ config: { puntos: 30 } }); const { e } = m; const tirar = (j, n) => m.hacer(j.id, 'descartar', { cartas: j.mano.slice(0, n).map((c) => c.id) });
+  for (let r = 1; r < 3; r++) { assert.equal(vistaPrivada(e, 'j1').descarte, 0); assert.ok(tirar(e.jugadores[0], 1).error); m.ganaRonda(); m.siguiente(); }
+  assert.equal(e.ronda, 3); const [a, b] = m.noZar(); const zar = e.jugadores.find((j) => j.id === e.zarId); assert.equal(vistaPrivada(e, a.id).descarte, 5);
+  assert.ok(tirar(a, 6).error); assert.ok(tirar(a, 0).error); assert.ok(m.hacer(a.id, 'descartar', { cartas: [b.mano[0].id] }).error);
+  for (const j of [a, zar]) { const antes = j.mano.map((c) => c.id); const p = j.puntos; assert.deepEqual(tirar(j, 5), {}); assert.equal(j.mano.length, 10); assert.equal(j.puntos, p); assert.ok(antes.slice(0, 5).every((id) => !j.mano.some((c) => c.id === id) && e.descB.includes(id))); assert.ok(tirar(j, 1).error); }
+  m.jugar(b); assert.ok(tirar(b, 1).error, 'después de jugar, no'); m.noZar().filter((j) => !m.de(j.id)).forEach((j) => m.jugar(j)); assert.equal(e.fase, 'revelar'); assert.ok(tirar(zar, 1).error);
+});
+test('descarte apagado', () => { const m = mesa({ config: { descarte: 0 } }); m.e.ronda = 3; assert.equal(vistaPrivada(m.e, 'j1').descarte, 0); });

@@ -4,6 +4,7 @@ import { NIVELES, CATEGORIAS, MAZO_OFICIAL } from './mazos.js';
 export const MIN_JUGADORES = 3;
 export const MAX_JUGADORES = 12;
 export const TAM_MANO = 10;
+export const MAX_DESCARTE = 5;
 
 export const RITMOS = {
   rapido: { nombre: 'Rápido', puntos: 5, tJugar: 45, tElegir: 30 },
@@ -26,6 +27,7 @@ export const CONFIG_INICIAL = Object.freeze({
   niveles: ['suave', 'picante'], sinCategorias: [], mazos: [MAZO_OFICIAL], nombres: true,
   fantasma: false, apuesta: false, reinicio: false, democracia: false, supervivencia: false, traca: false,
   refuerzos: 0, blancas: 0,
+  descarte: 3, // descarte gratis cada tantas rondas; 0 = nunca
 });
 
 const entero = (v, min, max, def) => (Number.isFinite(+v) && v !== null && v !== '' ? Math.min(max, Math.max(min, Math.round(+v))) : def);
@@ -53,6 +55,7 @@ export function sanear(cambios, base = CONFIG_INICIAL) {
     if (cambios?.supervivencia && !base.supervivencia) c.democracia = false; else c.supervivencia = false;
   }
   c.refuerzos = entero(n.refuerzos, 0, 2, base.refuerzos);
+  c.descarte = entero(n.descarte, 0, 10, base.descarte);
   c.blancas = entero(n.blancas, 0, 5, base.blancas);
   return c;
 }
