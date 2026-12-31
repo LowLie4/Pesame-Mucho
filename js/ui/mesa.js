@@ -75,7 +75,7 @@ function Mano({ s, enviar, avisar, vetar }) {
         ${c.reinicio && yo.puntos > 0 && html`<${Seguro} class="boton chico" seguro="¿Gastar 1 punto?" hacer=${() => { enviar('reiniciarMano'); }}>Mano nueva (1 punto)<//>`}
         <button id="confirmar" class="boton principal" disabled=${!listo} onClick=${confirmar}>${listo ? (tope > 1 ? 'Jugar estas cartas' : 'Jugar esta carta') : enviado ? 'Enviando…' : `Elige ${tope - elegidas.length} ${tope - elegidas.length === 1 ? 'carta' : 'cartas'}`}</button></div></div>
     <ol class="mano">${p.mano.map((m, i) => { const o = elegidas.findIndex((x) => x.id === m.id); return html`<li key=${m.id} class=${clases('en-mano', o >= 0 && 'cogida')}>
-      <button type="button" class="carta blanca" aria-pressed=${o >= 0 ? 'true' : 'false'} onClick=${() => tocar(m)}><${TextoBlanca} t=${m.t} /><${Flor} de=${m.t} /><kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd>${o >= 0 && tope > 1 && html`<b class="orden">${(o % pide) + 1}</b>`}</button>
+      <button type="button" class="carta blanca" aria-pressed=${o >= 0 ? 'true' : 'false'} onClick=${() => tocar(m)}><${TextoBlanca} t=${m.t} /><${Flor} de=${m.t} /><kbd>${i < 10 ? (i + 1) % 10 : ''}</kbd>${o >= 0 && tope > 1 && html`<b class=${clases('orden', o >= pide && 'segunda')}>${(o % pide) + 1}</b>`}</button>
       <${Seguro} class="veto" aria-label="Vetar carta" title="Que no vuelva a salir" seguro="¿Vetar?" hacer=${() => vetar(m)}>⊘<//></li>`; })}
       ${p.blancas - escritas > 0 && html`<li key="nueva" class="en-mano">${escribe == null
         ? html`<button type="button" class="carta blanca en-blanco" onClick=${() => ponerEscribe('')}><p class="texto">Carta en blanco</p><small>Escribe la tuya. Te quedan ${p.blancas - escritas}.</small></button>`

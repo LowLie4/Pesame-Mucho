@@ -1,7 +1,14 @@
 // Versión y novedades. Se muestran dentro del juego.
-export const VERSION = '0.3.0';
+export const VERSION = '0.4.0';
 
 export const CHANGELOG = [
+  {
+    version: '0.4.0', fecha: '2026-12-31', cambios: [
+      'Mazos propios: escribir, importar, editar y exportar en JSON.',
+      'Cartas en blanco para escribir tu respuesta, con filtro.',
+      'El anfitrión elige qué mazos entran en la partida.',
+    ],
+  },
   {
     version: '0.3.0', fecha: '2026-12-31', cambios: [
       'Reglas de la casa: Don Nadie, Doble o nada, Borrón y mano nueva, Velatorio asambleario, Que pase el siguiente y Traca final.',

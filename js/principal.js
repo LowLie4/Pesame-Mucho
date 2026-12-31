@@ -2,6 +2,7 @@ import { html, render, useState, useEffect, useRef, Modal } from './ui/base.js';
 import { Mayores, Portada, Rotulo } from './ui/portada.js';
 import { Sala } from './ui/sala.js';
 import { PanelReglas } from './ui/reglas-sala.js';
+import { PanelMazos, VentanaMazos } from './ui/mazos.js';
 import { Mesa } from './ui/mesa.js';
 import { Fin } from './ui/fin.js';
 import { Reglas, Ajustes, Novedades } from './ui/ventanas.js';
@@ -21,6 +22,7 @@ function App() {
   const [mayor, ponerMayor] = useState(almacen.mayor());
   const [perfil, ponerPerfil] = useState(() => ({ nombre: '', avatar: alguno(AVATARES), color: alguno(COLORES), ...almacen.perfil() }));
   const [ajustes, ponerAjustes] = useState(almacen.ajustes); const [vetadas, ponerVetadas] = useState(almacen.vetadas);
+  const [mazos, ponerMazos] = useState(almacen.mazos);
   const [ventana, abrir] = useState(null); const [avisos, ponerAvisos] = useState([]);
   const [s, ponerSesion] = useState(null); const ref = useRef(null);
   const url = new URLSearchParams(location.search); const codigo = limpiarCodigo(url.get('sala')); const [listo, ponerListo] = useState(false);
@@ -65,6 +67,13 @@ function App() {
 
   const enviar = (tipo, datos) => ref.current?.enviar(tipo, datos);
   const configurar = (config) => { enviar('configurar', { config }); almacen.ponerConfig(ref.current.vista.config); setTimeout(() => ref.current?.estado && almacen.ponerConfig(ref.current.estado.config), 60); };
+  /** Guarda los mazos propios; `activar` es el id recién añadido. */
+  const guardarMazos = (l, activar) => {
+    if (!almacen.ponerMazos(l)) return false;
+    ponerMazos(l); const c = ref.current?.vista?.config;
+    if (c && ref.current.esHost) configurar({ mazos: [...new Set([...c.mazos.filter((x) => x === MAZO_OFICIAL || l.some((m) => m.id === x)), ...(activar ? [activar] : [])])] });
+    return true;
+  };
   const vetar = (c) => { enviar('vetar', { carta: c.id }); const n = [...vetadas.filter((x) => x.id !== c.id), { id: c.id, t: c.t }]; almacen.ponerVetadas(n); ponerVetadas(n); avisar('Vetada. No vuelve a salir en esta sala.'); };
   const desvetar = (id) => { const n = vetadas.filter((x) => x.id !== id); almacen.ponerVetadas(n); ponerVetadas(n); };
 
@@ -80,12 +89,13 @@ function App() {
     pantalla = html`<div class="juego"><header class="cabecera"><span class="logo">Pésame Mucho</span><span class="sala-ronda">Sala <b>${v.codigo}</b>${v.ronda ? ` · Ronda ${v.ronda}` : ''}</span>
       <nav><button class="icono" aria-label="Cómo se juega" title="Cómo se juega" onClick=${() => abrir('reglas')}>?</button><button class="icono" aria-label=${ajustes.silencio ? 'Activar sonido' : 'Silenciar'} title="Sonido" onClick=${() => cambiarAjustes({ silencio: !ajustes.silencio })}>${ajustes.silencio ? '🔇' : '🔔'}</button><button class="icono" aria-label="Ajustes" title="Ajustes" onClick=${() => abrir('ajustes')}>⚙</button><button class="icono" aria-label="Salir" title="Salir" onClick=${() => abrir('salir')}>⏻</button></nav></header>
       ${s.red === 'reconectando' && html`<p class="cinta" role="alert">Se ha perdido al anfitrión. Buscando relevo…</p>`}
-      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} extras=${(x) => html`<${PanelReglas} ...${x} />`} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
+      ${v.fase === 'sala' ? html`<${Sala} ...${comun} configurar=${configurar} extras=${(x) => html`<${PanelMazos} ...${{ ...x, mazos, abrir }} /><${PanelReglas} ...${x} />`} />` : v.fase === 'fin' ? html`<${Fin} ...${comun} />` : html`<${Mesa} ...${comun} vetar=${vetar} ajustes=${ajustes} />`}</div>`;
   }
   const cerrar = () => abrir(null);
   return html`${pantalla}
     ${ventana === 'reglas' && html`<${Reglas} cerrar=${cerrar} />`}${ventana === 'novedades' && html`<${Novedades} cerrar=${cerrar} />`}
     ${ventana === 'ajustes' && html`<${Ajustes} ...${{ cerrar, ajustes, vetadas, desvetar }} cambiar=${cambiarAjustes} />`}
+    ${ventana === 'mazos' && html`<${VentanaMazos} ...${{ cerrar, mazos, avisar }} guardar=${guardarMazos} />`}
     ${ventana === 'salir' && html`<${Salir} ...${{ cerrar, salir, s, enviar }} />`}
     <div class="avisos" role="status" aria-live="polite">${avisos.map((a) => html`<p key=${a.id}>${a.t}</p>`)}</div>`;
 }
